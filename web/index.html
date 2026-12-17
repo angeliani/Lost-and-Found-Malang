@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lost &amp; Found</title>
+    <link rel="stylesheet" href="/assets/style.css">
+    <script src="/assets/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Lewati ke konten</a>
+
+<header class="sitehead">
+    <div class="wrap topbar">
+        <a class="brand" href="/" aria-label="Lost &amp; Found, halaman utama">
+            <span class="brand-icon" aria-hidden="true"></span>Lost&nbsp;<span class="brand-light">&amp; Found</span>
+        </a>
+
+        <nav aria-label="Navigasi utama">
+            <a href="/">Daftar laporan</a>
+            <a href="/petugas">Akses petugas</a>
+        </nav>
+
+        <a class="button nav-action" href="/laporan/baru">
+            <b aria-hidden="true">+</b> Buat laporan
+        </a>
+    </div>
+</header>
+
+<main class="wrap" id="main">
+    <p id="loading" role="status">Memuat halaman…</p>
+    <noscript>Aktifkan JavaScript untuk membuka laporan.</noscript>
+</main>
+
+<footer class="wrap foot">
+    <a class="brand small" href="/">
+        Lost&nbsp;<span class="brand-light">&amp; Found</span>
+    </a>
+    <span>Pos Lost &amp; Found · Kota Malang</span>
+</footer>
+
+<template id="hero">
+    <section class="hero">
+        <div class="hero-copy">
+            <h1>Barang hilang,<br><em>temukan di sini.</em></h1>
+            <p>Telusuri laporan kehilangan dan penemuan barang di Kota Malang.</p>
+            <a class="hero-link" href="/laporan/baru">
+                Laporkan barang <span aria-hidden="true">↗</span>
+            </a>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+            <div class="orbit o1"></div>
+            <div class="orbit o2"></div>
+            <div class="cord"></div>
+
+            <div class="paper-tag">
+                <div class="eye"></div>
+                <span class="tag-word">LOST</span>
+                <span class="tag-city">&amp; FOUND</span>
+                <i class="barcode"></i>
+            </div>
+
+            <div class="keyring"></div>
+            <div class="key k1"><i></i></div>
+            <div class="key k2"><i></i></div>
+        </div>
+    </section>
+</template>
+
+<template id="panel">
+    <section class="page-top split">
+        <div>
+            <p class="overline">Area petugas</p>
+            <h1>Meja layanan</h1>
+            <p>Pilih laporan untuk mencatat penerimaan barang, verifikasi, atau serah-terima.</p>
+        </div>
+
+        <form method="post" action="/petugas/keluar">
+            <button class="button plain">Keluar</button>
+        </form>
+    </section>
+</template>
+
+<template id="directory">
+    <section class="directory">
+        <div class="section-title">
+            <h2></h2>
+            <span class="count"></span>
+        </div>
+
+        <form class="filters" method="get">
+            <label class="search">
+                Cari barang
+                <input name="q" placeholder="Nama barang atau ID laporan">
+            </label>
+
+            <label>
+                Jenis laporan
+                <select name="jenis">
+                    <option value="">Semua jenis</option>
+                </select>
+            </label>
+
+            <label>
+                Kategori
+                <select name="kategori">
+                    <option value="">Semua kategori</option>
+                </select>
+            </label>
+
+            <label>
+                Kecamatan
+                <select name="kecamatan">
+                    <option value="">Semua kecamatan</option>
+                </select>
+            </label>
+
+            <button class="button">Cari</button>
+        </form>
+    </section>
+</template>
+
+<template id="form">
+    <section class="page-top">
+        <a class="back" href="/">← Daftar laporan</a>
+        <h1>Buat laporan</h1>
+        <p>Catat barang yang hilang atau kamu temukan di Kota Malang.</p>
+    </section>
+
+    <form class="sheet report-form" method="post" action="/laporan" enctype="multipart/form-data">
+        <input type="hidden" name="token" value="">
+        <input type="hidden" name="signature" value="">
+
+        <fieldset>
+            <legend>Informasi barang</legend>
+
+            <div class="radios">
+                <label>
+                    <input type="radio" name="jenis_laporan" value="kehilangan" required>
+                    <span>Saya kehilangan barang</span>
+                </label>
+
+                <label>
+                    <input type="radio" name="jenis_laporan" value="penemuan" required>
+                    <span>Saya menemukan barang</span>
+                </label>
+            </div>
+
+            <div class="fields">
+                <label>
+                    Nama barang
+                    <input name="nama_barang" maxlength="80" placeholder="Misalnya, laptop" value="" required>
+                </label>
+
+                <label>
+                    Kategori
+                    <select name="kategori" required>
+                        <option value="">Pilih kategori</option>
+                    </select>
+                </label>
+
+                <label>
+                    Warna
+                    <input name="warna" maxlength="60" placeholder="Misalnya, abu-abu" value="" required>
+                </label>
+
+                <label>
+                    Waktu kejadian (WIB)
+                    <input type="datetime-local" name="waktu_kejadian" value="" required>
+                </label>
+
+                <label>
+                    Kecamatan
+                    <select name="kecamatan" required>
+                        <option value="">Pilih kecamatan</option>
+                    </select>
+                </label>
+
+                <label>
+                    Kelurahan (opsional)
+                    <select name="kelurahan" disabled>
+                        <option value="">Pilih kecamatan dulu</option>
+                    </select>
+                </label>
+
+                <label class="wide">
+                    Deskripsi umum
+                    <textarea name="deskripsi" maxlength="600" required placeholder="Informasi yang boleh dilihat publik"></textarea>
+                </label>
+            </div>
+        </fieldset>
+
+        <fieldset class="private">
+            <legend>Khusus petugas</legend>
+            <p>Ciri khusus dan foto membantu petugas memverifikasi pemilik barang.</p>
+
+            <div class="fields">
+                <label>
+                    Ciri khusus (opsional)
+                    <textarea name="ciri_khusus" maxlength="600" placeholder="Misalnya, tanda pada bagian dalam"></textarea>
+                </label>
+
+                <label>
+                    Foto barang (opsional)
+                    <input type="file" name="foto" accept="image/jpeg,image/png">
+                    <small>JPG atau PNG, maksimal 2 MB.</small>
+                </label>
+            </div>
+        </fieldset>
+
+        <div class="form-end">
+            <a href="/" class="textlink">Batal</a>
+            <button class="button">Kirim laporan →</button>
+        </div>
+    </form>
+</template>
+
+<template id="login">
+    <section class="login sheet">
+        <p class="overline">Pos Lost &amp; Found</p>
+        <h1>Masuk petugas</h1>
+        <p>Akses catatan penerimaan, detail privat, dan serah-terima barang.</p>
+
+        <form method="post" action="/petugas/masuk">
+            <label>
+                Nama pengguna
+                <input name="user" autocomplete="username" required>
+            </label>
+
+            <label>
+                Kata sandi
+                <input type="password" name="password" autocomplete="current-password" required>
+            </label>
+
+            <button class="button">Masuk →</button>
+        </form>
+    </section>
+</template>
+
+<template id="detail">
+    <section class="page-top">
+        <a class="back"></a>
+        <div class="pillrow"></div>
+        <h1></h1>
+        <p class="id"></p>
+    </section>
+
+    <div class="detail-grid">
+        <article class="sheet">
+            <h2>Detail barang</h2>
+            <dl></dl>
+            <h3>Deskripsi umum</h3>
+            <p class="prose"></p>
+        </article>
+
+        <aside class="sheet candidates">
+            <h2>Kandidat kecocokan</h2>
+        </aside>
+    </div>
+</template>
+</body>
+</html>

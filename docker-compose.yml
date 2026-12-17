@@ -1,0 +1,166 @@
+x-mongo-image: &mongo-image
+  image: mongo:8.0
+
+x-mongod: &mongod
+  <<: *mongo-image
+  restart: unless-stopped
+
+x-shard-a: &shard-a
+  <<: *mongod
+  command: [mongod, --shardsvr, --replSet, shardA, --bind_ip_all, --port, '27017', --wiredTigerCacheSizeGB, '0.3', --oplogSize, '64']
+
+x-shard-b: &shard-b
+  <<: *mongod
+  command: [mongod, --shardsvr, --replSet, shardB, --bind_ip_all, --port, '27017', --wiredTigerCacheSizeGB, '0.3', --oplogSize, '64']
+
+services:
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${WEB_PORT:-8000}:8000'
+    environment:
+      MONGO_URL: mongodb://mongo-router:27017/lost_found
+      REDIS_URL: redis://redis-master:6379
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_PASSWORD: '${NEO4J_PASSWORD:-lostfound123}'
+      STAFF_USER: '${STAFF_USER:-petugas}'
+      STAFF_PASSWORD: '${STAFF_PASSWORD:-temu-malang-demo}'
+    volumes:
+      - web_photos:/data/photos
+    depends_on:
+      mongo-shard-init:
+        condition: service_completed_successfully
+      redis-master:
+        condition: service_healthy
+      neo4j:
+        condition: service_started
+
+  mongo-config:
+    <<: *mongod
+    command: [mongod, --configsvr, --replSet, configRS, --dbpath, /data/configdb, --bind_ip_all, --port, '27017', --wiredTigerCacheSizeGB, '0.3', --oplogSize, '64']
+    volumes:
+      - mongo-config-data:/data/configdb
+
+  mongo-shard-a1:
+    <<: *shard-a
+    volumes:
+      - mongo-shard-a1-data:/data/db
+  mongo-shard-a2:
+    <<: *shard-a
+    volumes:
+      - mongo-shard-a2-data:/data/db
+  mongo-shard-a3:
+    <<: *shard-a
+    volumes:
+      - mongo-shard-a3-data:/data/db
+
+  mongo-shard-b1:
+    <<: *shard-b
+    volumes:
+      - mongo-shard-b1-data:/data/db
+  mongo-shard-b2:
+    <<: *shard-b
+    volumes:
+      - mongo-shard-b2-data:/data/db
+  mongo-shard-b3:
+    <<: *shard-b
+    volumes:
+      - mongo-shard-b3-data:/data/db
+
+  mongo-repl-init:
+    <<: *mongo-image
+    depends_on:
+      - mongo-config
+      - mongo-shard-a1
+      - mongo-shard-a2
+      - mongo-shard-a3
+      - mongo-shard-b1
+      - mongo-shard-b2
+      - mongo-shard-b3
+    entrypoint: [mongosh, --quiet, --nodb, --file, /init-replica-sets.js]
+    configs:
+      - source: mongo_repl_init_script
+        target: /init-replica-sets.js
+
+  mongo-router:
+    <<: *mongod
+    command: [mongos, --configdb, 'configRS/mongo-config:27017', --bind_ip_all, --port, '27017']
+    depends_on:
+      mongo-repl-init:
+        condition: service_completed_successfully
+    ports:
+      - '127.0.0.1:${MONGO_ROUTER_PORT:-27018}:27017'
+    networks:
+      default:
+        aliases:
+          - mongo
+    healthcheck:
+      test: [CMD, mongosh, --quiet, 'mongodb://127.0.0.1:27017/admin?serverSelectionTimeoutMS=2000', --eval, 'quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)']
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+
+  mongo-shard-init:
+    <<: *mongo-image
+    depends_on:
+      mongo-router:
+        condition: service_healthy
+    entrypoint: [mongosh, --quiet, 'mongodb://mongo-router:27017/admin?serverSelectionTimeoutMS=10000', --file, /init-sharding.js]
+    configs:
+      - source: mongo_shard_init_script
+        target: /init-sharding.js
+
+  redis-master:
+    image: redis:7.4-alpine
+    container_name: lf-redis-master
+    command: [redis-server, --appendonly, 'yes']
+    ports:
+      - '127.0.0.1:${REDIS_MASTER_PORT:-6379}:6379'
+    volumes:
+      - redis_master_data:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis-replica:
+    image: redis:7.4-alpine
+    container_name: lf-redis-replica
+    command: [redis-server, --replicaof, redis-master, '6379']
+    ports:
+      - '127.0.0.1:${REDIS_REPLICA_PORT:-6380}:6379'
+    depends_on:
+      redis-master:
+        condition: service_healthy
+
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: lf-neo4j
+    environment:
+      NEO4J_AUTH: 'neo4j/${NEO4J_PASSWORD:-lostfound123}'
+    ports:
+      - '127.0.0.1:${NEO4J_HTTP_PORT:-7474}:7474'
+      - '127.0.0.1:${NEO4J_BOLT_PORT:-7687}:7687'
+    volumes:
+      - neo4j_data:/data
+
+volumes:
+  web_photos:
+  mongo-config-data:
+  mongo-shard-a1-data:
+  mongo-shard-a2-data:
+  mongo-shard-a3-data:
+  mongo-shard-b1-data:
+  mongo-shard-b2-data:
+  mongo-shard-b3-data:
+  redis_master_data:
+  neo4j_data:
+
+configs:
+  mongo_repl_init_script:
+    file: ./mongo/init-replica-sets.js
+  mongo_shard_init_script:
+    file: ./mongo/init-sharding.js

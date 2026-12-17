@@ -1,0 +1,17 @@
+{
+  "name": "lost-and-found",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lost & Found Kota Malang",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node uji-demo.js"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "express": "^4.22.2",
+    "mongodb": "^6.20.0",
+    "neo4j-driver": "^5.28.0",
+    "redis": "^4.7.0"
+  }
+}
