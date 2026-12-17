@@ -1,21 +1,22 @@
-// api/index.js
+const { openStore } = require('../web/store');
 const { createApp } = require('../web/app');
-// Import koneksi store (MongoDB, Redis, Neo4j) dan config dari file server.js / index.js lokalmu
 
 let appPromise;
 
-async function getApp() {
+function getApp() {
   if (!appPromise) {
-    appPromise = (async () => {
-      // 1. Inisialisasi store (MongoDB, Redis, Neo4j) & config seperti di file server lokalmu
-      const store = await initStore(); 
-      const config = {
-        uploadDir: '/tmp/uploads', // Wajib pakai /tmp di Vercel karena filesystem bersifat read-only
-        user: process.env.STAFF_USER,
-        password: process.env.STAFF_PASSWORD
-      };
-      return createApp(store, config);
-    })();
+    appPromise = openStore()
+      .then((store) =>
+        createApp(store, {
+          user: process.env.STAFF_USER,
+          password: process.env.STAFF_PASSWORD,
+          uploadDir: '/tmp/photos',
+        })
+      )
+      .catch((err) => {
+        appPromise = null;
+        throw err;
+      });
   }
   return appPromise;
 }
