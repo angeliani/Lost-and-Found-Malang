@@ -476,4 +476,28 @@ function createApp(store, config) {
   return app;
 }
 
-module.exports = { createApp };
+let vercelAppPromise;
+
+async function vercelHandler(req, res) {
+  if (!vercelAppPromise) {
+    const { openStore } = require('./store');
+    vercelAppPromise = openStore()
+      .then((store) =>
+        createApp(store, {
+          user: process.env.STAFF_USER,
+          password: process.env.STAFF_PASSWORD,
+          uploadDir: '/tmp/photos',
+        })
+      )
+      .catch((err) => {
+        vercelAppPromise = null;
+        throw err;
+      });
+  }
+  const app = await vercelAppPromise;
+  return app(req, res);
+}
+
+vercelHandler.createApp = createApp;
+module.exports = vercelHandler;
+
